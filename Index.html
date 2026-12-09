@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f6">
+<title>MANI Wi-Fi Diagnostics</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#18212a;--muted:#7b858d;--teal:#18b69d;--line:#e8ecee;--blue:#5489e8;--shadow:0 12px 35px #15232b0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.app{max-width:560px;margin:auto;min-height:100vh;padding:22px 20px 40px}
+.top{display:flex;align-items:center;gap:14px;margin:18px 0 30px}.back{border:0;background:transparent;font-size:30px;line-height:1;color:#30383d;padding:0 4px;cursor:pointer}.top h1{font-size:25px;margin:0;font-weight:650;letter-spacing:-.5px}
+.hero{text-align:center;padding:12px 0 0}.radar{width:245px;height:245px;margin:0 auto 20px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#c9eee7 0 36%,#d9f2ed 37% 58%,#e8f7f4 59% 75%,transparent 76%)}.radar:before,.radar:after{content:"";position:absolute;border:1px solid #b9e9df;border-radius:50%;inset:18px;animation:pulse 3s infinite}.radar:after{inset:0;animation-delay:1.5s}.router{font-size:65px;z-index:1;filter:grayscale(1);transform:translateY(-2px)}
+@keyframes pulse{0%{transform:scale(.82);opacity:.7}100%{transform:scale(1.12);opacity:0}}
+.network{font-size:16px;color:var(--muted);font-weight:600;margin:12px 0 24px}.network strong{color:#5c666e}
+.primary{background:var(--teal);color:white;border:0;border-radius:50px;padding:17px 34px;font-size:19px;font-weight:650;min-width:250px;box-shadow:0 7px 18px #18b69d24;cursor:pointer}.primary:disabled{opacity:.7;cursor:wait}
+.status{min-height:24px;color:var(--muted);font-size:13px;margin:13px 0 30px}
+.section-title{font-size:15px;color:var(--muted);font-weight:600;margin:0 8px 15px}
+.panel{background:var(--card);border-radius:20px;padding:22px 24px;box-shadow:var(--shadow);margin-bottom:16px}
+.speed-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:19px}.speed-values{display:flex;gap:17px;font-size:14px;color:var(--muted);white-space:nowrap}.up{color:var(--teal);font-weight:700}.down{color:var(--blue);font-weight:700}
+.metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0 24px}.metric{background:#fff;border-radius:17px;padding:17px;box-shadow:var(--shadow)}.metric small{color:var(--muted);font-size:13px}.metric strong{display:block;font-size:25px;margin-top:7px;font-weight:650}.metric span{font-size:12px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line);font-size:14px}.row:first-of-type{margin-top:18px}.row span:first-child{color:var(--muted)}.row b{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.quality{height:8px;border-radius:20px;background:#edf1f2;overflow:hidden;margin-top:10px}.quality i{display:block;height:100%;width:0;background:var(--teal);transition:width .4s}
+.note{font-size:12px;line-height:1.5;color:var(--muted);text-align:center;margin:24px 8px 0}
+@media(max-width:380px){.app{padding:16px}.radar{width:210px;height:210px}.speed-head{font-size:16px}.speed-values{gap:9px;font-size:12px}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top"><button class="back" onclick="history.back()" aria-label="Go back">‹</button><h1>Wi-Fi diagnostics</h1></header>
+  <section class="hero">
+    <div class="radar"><div class="router">⌁</div></div>
+    <p class="network">Current connection: <strong id="connectionName">Checking…</strong></p>
+    <button class="primary" id="startBtn">Start diagnosis</button>
+    <div class="status" id="status" aria-live="polite">Ready to check your internet connection</div>
+  </section>
+
+  <p class="section-title">Network speed details</p>
+  <section class="panel">
+    <div class="speed-head"><span>Total network speed</span><div class="speed-values"><span><b class="up">↑</b> <b id="upTop">—</b></span><span><b class="down">↓</b> <b id="downTop">—</b></span></div></div>
+    <div class="row"><span>Download speed</span><b id="download">Not tested</b></div>
+    <div class="row"><span>Upload speed</span><b id="upload">Not tested</b></div>
+  </section>
+
+  <div class="metric-grid">
+    <div class="metric"><small>Ping</small><strong id="ping">— ms</strong><span>Response time</span></div>
+    <div class="metric"><small>Connection quality</small><strong id="qualityText">—</strong><div class="quality"><i id="qualityBar"></i></div></div>
+    <div class="metric"><small>Network type</small><strong id="networkType">—</strong><span>Browser-reported</span></div>
+    <div class="metric"><small>Estimated link</small><strong id="linkSpeed">—</strong><span>Downlink estimate</span></div>
+  </div>
+
+  <p class="section-title">Connection information</p>
+  <section class="panel">
+    <div class="row"><span>Internet status</span><b id="online">Checking…</b></div>
+    <div class="row"><span>Effective network type</span><b id="effective">Unavailable</b></div>
+    <div class="row"><span>Estimated round-trip time</span><b id="rtt">Unavailable</b></div>
+    <div class="row"><span>Data saver</span><b id="saveData">Unavailable</b></div>
+    <div class="row"><span>Last checked</span><b id="lastChecked">—</b></div>
+  </section>
+  <p class="note">Note: Browser-based tests estimate internet performance. Android does not allow ordinary websites to read your Wi-Fi name, router diagnostics, local IP, or other apps’ network usage.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+function updateInfo(){
+  $('connectionName').textContent = navigator.onLine ? (conn?.type === 'wifi' ? 'Wi-Fi' : 'Internet connected') : 'No internet';
+  $('online').textContent = navigator.onLine ? 'Connected' : 'Offline';
+  $('networkType').textContent = conn?.type || 'Unknown';
+  $('effective').textContent = conn?.effectiveType || 'Unavailable';
+  $('rtt').textContent = Number.isFinite(conn?.rtt) ? conn.rtt + ' ms' : 'Unavailable';
+  $('saveData').textContent = typeof conn?.saveData === 'boolean' ? (conn.saveData ? 'On' : 'Off') : 'Unavailable';
+  $('linkSpeed').textContent = Number.isFinite(conn?.downlink) ? conn.downlink + ' Mbps' : 'Unavailable';
+}
+updateInfo();
+window.addEventListener('online',updateInfo);window.addEventListener('offline',updateInfo);
+conn?.addEventListener?.('change',updateInfo);
+function fmtMbps(bits){return bits>=1000?(bits/1000).toFixed(2)+' Gbps':bits.toFixed(2)+' Mbps'}
+async function pingTest(){
+  const samples=[];
+  for(let i=0;i<4;i++){
+    const t=performance.now();
+    try{await fetch('https://www.gstatic.com/generate_204?cache='+Math.random(),{mode:'no-cors',cache:'no-store'});samples.push(performance.now()-t)}catch(e){}
+  }
+  if(!samples.length) throw new Error('Ping test unavailable');
+  return samples.reduce((a,b)=>a+b,0)/samples.length;
+}
+async function downloadTest(){
+  const bytes=5000000, url='https://speed.cloudflare.com/__down?bytes='+bytes+'&cache='+Math.random();
+  const start=performance.now(), res=await fetch(url,{cache:'no-store'});
+  if(!res.ok) throw new Error('Download test failed');
+  const data=await res.arrayBuffer(), seconds=(performance.now()-start)/1000;
+  return (data.byteLength*8/seconds)/1000000;
+}
+async function uploadTest(){
+  const size=1000000, data=new Uint8Array(size);crypto.getRandomValues(data.subarray(0,Math.min(size,65536)));
+  for(let i=65536;i<size;i+=65536)data.set(data.subarray(0,65536),i);
+  const start=performance.now();
+  const res=await fetch('https://speed.cloudflare.com/__up?cache='+Math.random(),{method:'POST',body:data,headers:{'Content-Type':'application/octet-stream'}});
+  if(!res.ok) throw new Error('Upload test failed');
+  const seconds=(performance.now()-start)/1000;
+  return (size*8/seconds)/1000000;
+}
+$('startBtn').addEventListener('click',async()=>{
+  const btn=$('startBtn');btn.disabled=true;btn.textContent='Diagnosing…';
+  $('status').textContent='Checking connection and response time…';
+  $('download').textContent='Testing…';$('upload').textContent='Waiting…';$('ping').textContent='Testing…';
+  try{
+    updateInfo();
+    const p=await pingTest();$('ping').textContent=Math.round(p)+' ms';
+    $('status').textContent='Testing download speed…';
+    const d=await downloadTest();$('download').textContent=fmtMbps(d);$('downTop').textContent=fmtMbps(d);
+    $('status').textContent='Testing upload speed…';$('upload').textContent='Testing…';
+    const u=await uploadTest();$('upload').textContent=fmtMbps(u);$('upTop').textContent=fmtMbps(u);
+    const score=Math.max(0,Math.min(100,Math.round(Math.min(d/100,1)*55+Math.min(u/30,1)*25+Math.max(0,20-p/15))));
+    $('qualityText').textContent=score>=80?'Excellent':score>=60?'Good':score>=35?'Fair':'Weak';
+    $('qualityBar').style.width=score+'%';
+    $('status').textContent='Diagnosis completed successfully';
+  }catch(err){
+    $('status').textContent='Test could not complete. Check internet and try again.';
+    if($('download').textContent==='Testing…')$('download').textContent='Unavailable';
+    if($('upload').textContent==='Testing…'||$('upload').textContent==='Waiting…')$('upload').textContent='Unavailable';
+    if($('ping').textContent==='Testing…')$('ping').textContent='Unavailable';
+  }finally{
+    $('lastChecked').textContent=new Date().toLocaleTimeString();
+    btn.disabled=false;btn.textContent='Start diagnosis';
+  }
+});
+</script>
+</body>
+</html>
