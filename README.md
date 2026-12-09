@@ -1,0 +1,2 @@
+# MANI-WIFI-DIAGNOSTIC-
+Wifi 
